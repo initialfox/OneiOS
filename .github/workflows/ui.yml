@@ -23,8 +23,8 @@ jobs:
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           echo "SDK=$SDK"
           mkdir -p out/ui
-          common=(-arch arm64e -miphoneos-version-min=27.0 -isysroot "$SDK" -dynamiclib -O2
-                  -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore
+          common=(-arch arm64e -miphoneos-version-min=27.0 -isysroot "$SDK" -dynamiclib -O2 -Wl,-undefined,dynamic_lookup
+                  -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore -framework CoreTelephony
                   -Iuserland/s25u-ui -Iuserland/cellui -Iuserland/helpers)
           xcrun --sdk iphoneos clang "${common[@]}" -fobjc-arc \
             userland/s25u-ui/s25u_ui_geometry.c userland/s25u-ui/oneios_s25u_ui.m \
