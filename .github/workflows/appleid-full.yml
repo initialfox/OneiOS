@@ -1,0 +1,66 @@
+name: appleid-full
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - name: Pack the runner's iPhoneOS SDK
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "SDK=$SDK"; du -sh "$SDK"
+          tar czhf iphoneos-sdk.tgz -C "$(dirname "$SDK")" "$(basename "$SDK")"
+          ls -lh iphoneos-sdk.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphoneos-sdk
+          if-no-files-found: error
+          path: iphoneos-sdk.tgz
+  addon:
+    needs: sdk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: iphoneos-sdk
+          path: sdk
+      - name: Install the SDK where the tool looks for it
+        run: |
+          set -euo pipefail
+          SDKROOT="$HOME/.config/swiftpm/swift-sdks/darwin.artifactbundle/Developer/Platforms/iPhoneOS.platform/Developer/SDKs"
+          mkdir -p "$SDKROOT"
+          tar xzf sdk/iphoneos-sdk.tgz -C "$SDKROOT"
+          ls -d "$SDKROOT"/*/ | head
+          echo "IOS_SDK=$(ls -d "$SDKROOT"/*/ | head -1)" >> "$GITHUB_ENV"
+      - name: Build oneios-tool
+        run: cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
+      - name: sapd host + ios + assets on Linux
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component host,ios,assets 2>&1 | tail -25
+          ls -l out/sapd | head
+      - name: Compat shims
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest compat --out out/compat 2>&1 | tail -10
+      - name: Assemble the addon
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool ios addon out/appleid.gpuaddon --compat out/compat --service-tree out/sapd 2>&1 | tail -8
+          ls -lh out/appleid.gpuaddon* || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appleid-addon
+          if-no-files-found: warn
+          path: |
+            out/appleid.gpuaddon
+            out/appleid.gpuaddon.cdhashes
+            out/compat
+            out/sapd
