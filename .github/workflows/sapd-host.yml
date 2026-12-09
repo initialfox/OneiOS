@@ -1,0 +1,31 @@
+name: sapd-host
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          set -euo pipefail
+          cargo --version
+      - name: Build oneios-tool
+        run: |
+          set -euo pipefail
+          cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
+      - name: Build sapd host (Linux, where libunicorn.so is native)
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component host
+          find out/sapd -maxdepth 3 | head -40
+          file out/sapd/* 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sapd-host
+          if-no-files-found: warn
+          path: out/sapd
