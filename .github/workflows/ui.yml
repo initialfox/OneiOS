@@ -10,6 +10,13 @@ jobs:
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch the cell proto header the fork keeps out of this tree
+        run: |
+          set -euo pipefail
+          mkdir -p drivers/cell
+          curl -fsSL -o drivers/cell/oneios_cell_proto.h \
+            https://raw.githubusercontent.com/emiliauh/OneiOS/feat/s25u-gaps-and-bridges/drivers/cell/oneios_cell_proto.h
+          wc -l drivers/cell/oneios_cell_proto.h
       - name: Build the S25U UI dylibs
         run: |
           set -euo pipefail
@@ -23,7 +30,7 @@ jobs:
             userland/s25u-ui/s25u_ui_geometry.c userland/s25u-ui/oneios_s25u_ui.m \
             -o out/ui/liboneios-s25u-ui.dylib
           xcrun --sdk iphoneos clang "${common[@]}" -fobjc-arc \
-            userland/cellui/OneiOSCellUI.m -o out/ui/liboneios-cellui.dylib || echo 'cellui: skipped (needs the fork drivers header)'
+            userland/cellui/OneiOSCellUI.m -o out/ui/liboneios-cellui.dylib
           if grep -q '@interface\|@implementation' userland/helpers/oneios-pdpd.m; then arc=(-fobjc-arc); else arc=(); fi
           xcrun --sdk iphoneos clang "${common[@]}" "${arc[@]}" \
             userland/helpers/oneios-pdpd.m -o out/ui/liboneios-pdpd.dylib || echo 'pdpd: skipped'
