@@ -135,7 +135,7 @@ jobs:
       - name: Build sapd (the signing service the shims call)
         run: |
           set -euo pipefail
-          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component assets || echo 'sapd host skipped (libunicorn.so is Linux-only on this runner)'
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component ios,assets
           find out/sapd -maxdepth 3 | head -40
       - name: Verify the target-tagged bundle and GPU addon
         env:
