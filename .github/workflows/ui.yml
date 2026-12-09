@@ -1,0 +1,36 @@
+# Builds the S25U UI renderer (Dynamic Island / keyboard geometry) for the guest: iOS 27, arm64e.
+# Manual run only; download the NativeUI artifact and stage it as an addon on the phone.
+name: NativeUI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the S25U UI dylibs
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          echo "SDK=$SDK"
+          mkdir -p out/ui
+          common=(-arch arm64e -miphoneos-version-min=27.0 -isysroot "$SDK" -dynamiclib -O2
+                  -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore
+                  -Iuserland/s25u-ui -Iuserland/cellui -Iuserland/helpers)
+          xcrun --sdk iphoneos clang "${common[@]}" -fobjc-arc \
+            userland/s25u-ui/s25u_ui_geometry.c userland/s25u-ui/oneios_s25u_ui.m \
+            -o out/ui/liboneios-s25u-ui.dylib
+          xcrun --sdk iphoneos clang "${common[@]}" -fobjc-arc \
+            userland/cellui/OneiOSCellUI.m -o out/ui/liboneios-cellui.dylib
+          if grep -q '@interface\|@implementation' userland/helpers/oneios-pdpd.m; then arc=(-fobjc-arc); else arc=(); fi
+          xcrun --sdk iphoneos clang "${common[@]}" "${arc[@]}" \
+            userland/helpers/oneios-pdpd.m -o out/ui/liboneios-pdpd.dylib
+          for f in out/ui/*.dylib; do codesign -s - "$f" || true; shasum -a 256 "$f" | tee -a out/ui/sha256.txt; done
+          file out/ui/*.dylib | tee -a out/ui/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NativeUI
+          path: out/ui/
+          if-no-files-found: error
