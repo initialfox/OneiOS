@@ -1,0 +1,30 @@
+name: sdk-export
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - name: Find the iPhoneOS SDK
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "SDK=$SDK"
+          du -sh "$SDK"
+          echo "SDK_PATH=$SDK" >> "$GITHUB_ENV"
+      - name: Pack it
+        run: |
+          set -euo pipefail
+          name=$(basename "$SDK_PATH")
+          mkdir -p bundle/iPhoneOS.platform/Developer/SDKs
+          cp -a "$SDK_PATH" "bundle/iPhoneOS.platform/Developer/SDKs/$name"
+          tar czf iphoneos-sdk.tgz -C bundle .
+          ls -lh iphoneos-sdk.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphoneos-sdk
+          if-no-files-found: error
+          path: iphoneos-sdk.tgz
