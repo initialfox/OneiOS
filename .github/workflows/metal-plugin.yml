@@ -126,6 +126,11 @@ jobs:
         run: |
           set -euo pipefail
           tools/oneios-tool/target/release/oneios-tool build guest compat --out out/compat
+      - name: Build sapd (the signing service the shims call)
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd
+          find out/sapd -maxdepth 3 | head -40
       - name: Verify the target-tagged bundle and GPU addon
         env:
           ONEIOS_METAL_TARGET: ${{ inputs.target }}
@@ -177,4 +182,5 @@ jobs:
             out/userland/NativeAdrenoMetal.runtime
             out/userland/NativeAdrenoMetal.sha256
             out/compat
+            out/sapd
             metal-build.log
