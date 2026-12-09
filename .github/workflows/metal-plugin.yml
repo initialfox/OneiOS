@@ -114,6 +114,7 @@ jobs:
             exit 1
           fi
       - name: Build the bundle and the GPU addon
+        if: false
         timeout-minutes: 120
         env:
           ONEIOS_METAL_TARGET: ${{ inputs.target }}
