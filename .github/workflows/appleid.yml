@@ -1,0 +1,62 @@
+name: appleid-addon
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sapd-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build oneios-tool
+        run: cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
+      - name: sapd host + assets (libunicorn is native here)
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component host,assets
+          find out/sapd -maxdepth 4 | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sapd-linux
+          if-no-files-found: error
+          path: out/sapd
+  addon-macos:
+    needs: sapd-linux
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build oneios-tool
+        run: cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
+      - name: Take the Linux-built sapd host and assets
+        uses: actions/download-artifact@v4
+        with:
+          name: sapd-linux
+          path: out/sapd
+      - name: sapd ios component (needs the iPhoneOS SDK, only here)
+        run: |
+          set -euo pipefail
+          ls -l out/sapd | head
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component ios || true
+          find out/sapd -maxdepth 3 | head -30
+      - name: Compat shims
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest compat --out out/compat
+      - name: Assemble the Apple ID addon
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool ios addon out/appleid.gpuaddon --compat out/compat --service-tree out/sapd || \
+            tools/oneios-tool/target/release/oneios-tool ios addon out/appleid.gpuaddon --compat out/compat
+          ls -l out | head
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appleid-addon
+          if-no-files-found: warn
+          path: |
+            out/appleid.gpuaddon
+            out/appleid.gpuaddon.cdhashes
+            out/compat
+            out/sapd
