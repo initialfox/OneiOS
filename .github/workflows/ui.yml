@@ -31,8 +31,9 @@ jobs:
             -o out/ui/liboneios-s25u-ui.dylib
           xcrun --sdk iphoneos clang "${common[@]}" -fobjc-arc \
             userland/cellui/OneiOSCellUI.m -o out/ui/liboneios-cellui.dylib
-          if grep -q '@interface\|@implementation' userland/helpers/oneios-pdpd.m; then arc=(-fobjc-arc); else arc=(); fi
-          xcrun --sdk iphoneos clang "${common[@]}" "${arc[@]}" \
+          arc=()
+          if grep -q '@interface\|@implementation' userland/helpers/oneios-pdpd.m; then arc=(-fobjc-arc); fi
+          xcrun --sdk iphoneos clang "${common[@]}" ${arc[@]+"${arc[@]}"} \
             userland/helpers/oneios-pdpd.m -o out/ui/liboneios-pdpd.dylib || echo 'pdpd: skipped'
           for f in out/ui/*.dylib; do codesign -s - "$f" || true; shasum -a 256 "$f" | tee -a out/ui/sha256.txt; done
           file out/ui/*.dylib | tee -a out/ui/sha256.txt
