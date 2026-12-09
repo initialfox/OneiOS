@@ -122,6 +122,10 @@ jobs:
           set -euo pipefail
           cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
           tools/oneios-tool/target/release/oneios-tool build guest metal --build "${ONEIOS_METAL_TARGET##* }" --out out/userland 2>&1 | tee metal-build.log
+      - name: Build the compatibility shims (Apple ID / activation / location)
+        run: |
+          set -euo pipefail
+          tools/oneios-tool/target/release/oneios-tool build guest compat --out out/compat
       - name: Verify the target-tagged bundle and GPU addon
         env:
           ONEIOS_METAL_TARGET: ${{ inputs.target }}
@@ -172,4 +176,5 @@ jobs:
             out/userland/NativeAdrenoMetal.check.txt
             out/userland/NativeAdrenoMetal.runtime
             out/userland/NativeAdrenoMetal.sha256
+            out/compat
             metal-build.log
