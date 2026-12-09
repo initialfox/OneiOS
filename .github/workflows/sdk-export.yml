@@ -13,7 +13,7 @@ jobs:
           set -euo pipefail
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           echo "SDK=$SDK"; du -sh "$SDK"
-          tar czf iphoneos-sdk.tgz -C "$(dirname "$SDK")" "$(basename "$SDK")"
+          tar czhf iphoneos-sdk.tgz -C "$(dirname "$SDK")" "$(basename "$SDK")"
           ls -lh iphoneos-sdk.tgz
       - uses: actions/upload-artifact@v4
         with:
