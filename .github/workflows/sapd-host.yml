@@ -20,7 +20,7 @@ jobs:
       - name: Build sapd host (Linux, where libunicorn.so is native)
         run: |
           set -euo pipefail
-          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component host
+          tools/oneios-tool/target/release/oneios-tool build guest sapd --out out/sapd --component host,ios,assets
           find out/sapd -maxdepth 3 | head -40
           file out/sapd/* 2>/dev/null || true
       - uses: actions/upload-artifact@v4
