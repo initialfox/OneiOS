@@ -123,6 +123,11 @@ jobs:
           set -euo pipefail
           cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
           tools/oneios-tool/target/release/oneios-tool build guest metal --build "${ONEIOS_METAL_TARGET##* }" --out out/userland 2>&1 | tee metal-build.log
+      - name: Build oneios-tool (the Metal step that used to do it is skipped)
+        run: |
+          set -euo pipefail
+          cargo build --release --manifest-path tools/oneios-tool/Cargo.toml -p oneios-tool
+          tools/oneios-tool/target/release/oneios-tool --help >/dev/null
       - name: Build the compatibility shims (Apple ID / activation / location)
         run: |
           set -euo pipefail
